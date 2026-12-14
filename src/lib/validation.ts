@@ -22,13 +22,25 @@ export const listEmployeesQuerySchema = z.object({
   employerWallet: stellarWalletSchema,
 });
 
+const groth16ProofSchema = z
+  .object({
+    pi_a: z.array(z.string().min(1)).length(3),
+    pi_b: z.array(z.array(z.string().min(1)).length(2)).length(3),
+    pi_c: z.array(z.string().min(1)).length(3),
+    protocol: z.literal("groth16").optional(),
+    curve: z.string().optional(),
+  })
+  .passthrough();
+
 export const claimEntryInputSchema = z.object({
   employeeId: z.number().int().min(0).max(1000000),
   employeeName: z.string().min(1).max(255),
   nullifier: z.string().min(1).max(500, "nullifier too long"),
   amountStroops: z.string().regex(/^\d+$/, "amountStroops must be numeric").min(1),
-  proof: z.unknown(),
-  publicSignals: z.array(z.string()).min(1).max(100, "too many public signals"),
+  proof: groth16ProofSchema,
+  publicSignals: z
+    .array(z.string().min(1))
+    .length(3, "publicSignals must contain exactly 3 elements"),
 });
 
 export const createEpochSchema = z.object({
