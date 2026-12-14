@@ -53,6 +53,34 @@ export function errorHandler(
     return;
   }
 
+  if (typeof err === "object" && err !== null) {
+    const errObj = err as {
+      status?: unknown;
+      statusCode?: unknown;
+      type?: unknown;
+      message?: unknown;
+    };
+    const status =
+      typeof errObj.status === "number"
+        ? errObj.status
+        : typeof errObj.statusCode === "number"
+          ? errObj.statusCode
+          : undefined;
+
+    if (status !== undefined && status >= 400 && status < 500) {
+      const message =
+        errObj.type === "entity.parse.failed"
+          ? "Malformed JSON body"
+          : errObj.type === "entity.too.large"
+            ? "Request body too large"
+            : typeof errObj.message === "string" && errObj.message.length > 0
+              ? errObj.message
+              : "Bad request";
+      res.status(status).json({ error: message });
+      return;
+    }
+  }
+
   if (err instanceof Error) {
     console.error("Unhandled error:", err.message);
   } else {
